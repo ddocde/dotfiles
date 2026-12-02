@@ -11,7 +11,7 @@
 - One public entry point: `./setup.sh`.
 - Profiles describe use cases; modules own a tool's installation, update, uninstall, configuration, and verification.
 - Fixed binary downloads are pinned by version and SHA-256. Codex and Claude Code are deliberate `latest` exceptions.
-- Shell startup never accesses the network or generates initialization code dynamically.
+- Shell initialization uses cached scripts; terminal launches may trigger due Git plugin updates in the background.
 - Existing files are never overwritten by default; deployment is never forced and apt packages are not automatically removed.
 - Identities, keys, tokens, login state, and private proxies stay outside the repository.
 
@@ -123,18 +123,19 @@ Use dry-run to inspect a full installation safely:
 ./setup.sh module uninstall go --yes
 ```
 
-Managed plugins support upstream and optional weekly updates:
+Managed plugins support manual updates and default seven-day background checks on Bash/Zsh launch:
 
 ```bash
 ./setup.sh repos status
 ./setup.sh repos plan
 ./setup.sh repos update --yes
 ./setup.sh repos rollback --repo fzf-tab --yes
-./setup.sh repos schedule-on --yes
+./setup.sh repos schedule-status
+./setup.sh repos schedule-on --interval weekly --yes
 ./setup.sh repos schedule-off --yes
 ```
 
-Only manifest-owned clones are managed. Initial synchronization uses pins; upstream updates record local overrides and retain one offline rollback point. Additional repositories declare public URLs, dedicated paths, pin/branch policies and manual/auto scheduling. Modified clones are protected. User systemd timers support daily/weekly/monthly execution; shell startup stays offline. See [repository updates](docs/repository-updates.en.md).
+Only manifest-owned clones are managed. Initial synchronization uses pins; upstream updates record local overrides and retain one offline rollback point. Additional repositories declare public URLs, dedicated paths, pin/branch policies and manual/auto scheduling. Modified clones are protected. Interactive Bash/Zsh launches perform local interval checks and start due updates in the background without blocking the prompt or requiring systemd; daily/weekly/monthly intervals are supported. See [repository updates](docs/repository-updates.en.md).
 
 GNOME users may preview `./setup.sh desktop plan`, then explicitly run `desktop apply --yes` or `desktop restore --yes`. Per-key backups exclude display layouts, drivers, accounts and hardware data. Mock and isolated dconf backend tests pass; graphical-session acceptance remains pending.
 

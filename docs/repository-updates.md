@@ -2,58 +2,59 @@
 
 [English](repository-updates.en.md)
 
-参考项目通过 zcomet 在启动时按时间检查插件更新。本项目默认安装清单中的固定提交；显式跟随上游后，将新提交记录为本机覆盖，后续 install/update/重装复用它。
+参考源项目 `shells/zsh/config.zsh`：Zsh 启动时检查 `.zcomet/update` 时间，超过 7 天执行 zcomet 更新。这是 Shell 逻辑，与 WezTerm 无关。本项目采用相同的时间间隔触发方式，由 Bash/Zsh 启动后台进程执行现有 `repos update`，不依赖 systemd，也不引入 zcomet。
+
+## 打开终端自动更新
+
+部署新版 shell-common 与 Bash/Zsh 配置后默认开启，间隔 7 天。首次打开交互 Shell 只记录计时起点，不联网；满 7 天后的下一次打开终端触发后台更新，不阻塞提示符。没有打开新终端就不会触发；已经打开的窗口无需保持在线，当前窗口的已加载插件在下次打开时使用新版本。
+
+```bash
+./setup.sh module deploy bash --yes
+./setup.sh module deploy zsh --yes
+./setup.sh repos schedule-status
+./setup.sh repos schedule-on --interval weekly --yes
+./setup.sh repos schedule-on --interval daily --yes
+./setup.sh repos schedule-off --yes
+```
+
+部署仍会拒绝已有非本项目配置；先检查、备份和自行迁移，不强制覆盖。`schedule-on/off` 现在只修改本地终端更新设置；不创建或调用 systemd 服务。支持 daily（1 天）、weekly（7 天）、monthly（30 天）。设置保存在 `~/.config/dotfiles/repo-auto-update.conf`，只解析白名单字段，不 source 文件内容。也可以在 `~/.config/shell/local.sh` 设置 `DOTFILES_AUTO_UPDATE=0`，让当前 Shell 不启动后台检查。
+
+后台只更新已安装且清单中标记 `auto` 的 Git 克隆；不安装缺失仓库，不恢复已卸载插件，不更新 apt/npm/运行时，也不自动拉取或执行 dotfiles 项目的新代码。共享的非阻塞运行锁避免多窗口重复更新，并避让手动安装/更新。成功后重新计时；断网或脏仓库失败后，至少 1 小时才允许下次终端启动重试。未到期启动仅作本地检查。初始化缓存仍只在显式 install/update 时生成。
 
 ```bash
 ./setup.sh repos status
 ./setup.sh repos plan
-./setup.sh repos sync --yes
 ./setup.sh repos update --yes
 ./setup.sh repos rollback --repo fzf-tab --yes
-./setup.sh repos schedule-on --yes
-./setup.sh repos schedule-on --interval daily --yes
-./setup.sh repos schedule-off --yes
-systemctl --user list-timers dotfiles-repos.timer
-journalctl --user -u dotfiles-repos.service
+cat "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/repos-auto-update.log"
 ```
 
-默认管理 modules/zsh-plugins/repositories.list 中的四个插件：zsh-completions、zsh-autosuggestions、fast-syntax-highlighting、fzf-tab。也读取模块的 `git-repositories.list` 与 `config/repositories.list` 通用清单。不会扫描或更新用户其他 Git 项目，也不会替用户推送代码。
+日志保存最近一次自动尝试，失败摘要在 `failures.tsv`，执行结果在 `last-run.tsv`。`schedule-status` 显示开关、间隔、Unix 时间戳与日志路径。首次计时起点也显示在 success/baseline 字段；缺失显示 0。
 
-插件更新默认拉取上游 HEAD，通用仓库遵循各自策略，使用镜像回退，逐个保存准确提交。脏仓库拒绝更新、回滚和删除，不 reset/force。若中途失败，已成功更新的仓库保持新版本；不是跨仓库事务。schedule-on 需要 systemd 用户管理器，默认每周，也支持 daily/monthly；登录后 Persistent 补跑。执行日志在 journal，失败摘要在 failures.tsv，下次定时执行重新尝试。未启用时不会后台联网，Shell 启动不执行下载。
+旧版本若手动开启过 systemd timer，需要一次性执行 `systemctl --user disable --now dotfiles-repos.timer` 关闭旧任务；新机制不会管理旧服务。本机核查时该 timer 不存在。
 
-## 通用清单与回滚
+## 托管清单、手动更新与回滚
 
-清单每行七列，用 `|` 分隔，支持空行与行首 `#` 注释：
+默认管理四个 Zsh 插件：zsh-completions、zsh-autosuggestions、fast-syntax-highlighting、fzf-tab，清单在 `modules/zsh-plugins/repositories.list`。首次安装锁定提交；跟随上游后将新提交记录为本机覆盖，后续 install/update/重装复用它。
+
+也读取模块的 `git-repositories.list` 与 `config/repositories.list`。每行七列，支持空行和行首注释：
 
 ```text
 # 名称|公开 HTTPS URL|data 下相对目录|revision|完整 commit|policy|schedule
 extra-suggestions|https://github.com/zsh-users/zsh-autosuggestions.git|repositories/extra-suggestions|v0.7.1|e52ee8ca55bcc56a17c828767a3f98f22a68d4eb|pinned|manual
 ```
 
-- `pinned` 更新到锁定 commit；`head` 跟随远端默认 HEAD；`branch:main` 跟随指定分支。所有条目都必须提供首次同步的完整提交锁。
-- `manual` 只手动更新；`auto` 在用户开启定时器后参与自动更新。固定版本是同步默认值，跟随上游需清单明确选择。
-- 目标位于 `~/.local/share/dotfiles/` 下；拒绝重复名称、重叠目录、越界路径、符号链接目标和含凭据的 URL。
-- `sync` 安装缺失克隆并同步锁定提交或本机覆盖，不部署配置。常规 Profile 安装仍由对应模块管理插件；额外清单执行显式 `repos sync`。
-- `plan` 用 `ls-remote` 查看旧/新提交，不写文件，会联网；`--dry-run` 不联网、不写文件。可加 `--repo NAME` 限定一个仓库。
-- 更新前保留 `refs/dotfiles/previous`，`rollback --repo NAME` 无需联网，恢复上一次提交并记录覆盖；再次回滚可切回。仅保留一个回滚点，卸载克隆后该回滚点随之删除。回滚不会删除用户修改，存在修改时拒绝执行。
+- `pinned` 更新到锁定提交；`head` 跟随远端默认 HEAD；`branch:main` 跟随指定分支。所有条目必须提供首次同步的完整提交锁。
+- `manual` 仅手动更新；`auto` 参与终端自动更新，四个默认插件均为 head/auto。
+- `sync --yes` 安装缺失克隆并同步锁定提交或本机覆盖，不部署配置；额外清单先显式 sync。
+- `plan` 联网查看旧/新提交，不写文件；`--dry-run` 不联网、不写文件。可用 `--repo NAME` 选择单个仓库。
+- 目标限制在 dotfiles 数据目录，拒绝重复名称、重叠/越界路径、符号链接目标和含凭据 URL。
+- 更新遵循镜像回退，保留 `refs/dotfiles/previous` 一个离线回滚点；`rollback --repo NAME --yes` 不联网。脏仓库拒绝更新、回滚与删除，不 reset/force。多仓库更新不是事务，失败前已成功的仓库保持新提交。
 
-覆盖提交保存在 ~/.local/state/dotfiles/repo-overrides.tsv。若要回到仓库默认提交，请先禁用定时器并审阅/备份该本地文件，再删除相应覆盖行、执行 module update zsh-plugins。
+覆盖记录在 `~/.local/state/dotfiles/repo-overrides.tsv`。如需恢复默认提交，先关闭自动更新、审阅/备份覆盖记录，删除对应行再执行 `module update zsh-plugins`。项目自身仍由用户执行 `git pull --ff-only` 和 `setup.sh update PROFILE`。
 
-项目自身升级仍由你执行 git pull --ff-only，再运行 setup.sh update PROFILE。定时器不自动拉取或执行 dotfiles 仓库的新代码。
+## 验证
 
-## 与参考项目的对应关系
+`tests/repo-auto-update.sh` 使用本地 Git 仓库验证间隔、首次计时、多进程锁、断网/脏仓库重试、manual 选择和关闭；`tests/terminal-hook-docker.sh` 在指定 Docker 镜像内实际启动 Bash/Zsh，使用本地 Git transport 验证后台触发、重复启动和关闭。不会用这些测试冒充真实公网更新成功。Shell 性能/禁止联网测试显式设置 `DOTFILES_AUTO_UPDATE=0`，与允许的后台更新分开验收。
 
-参考仓库的 `shells/zsh/config.zsh` 在 Zsh 启动时检查 `.zcomet/update` 的修改时间，超过 7 天执行 `zcomet self-update`、`zcomet update` 和编译。插件声明多数带 tag 或 commit，因此自动更新不等于自动升级所有锁定版本。当前 `.gitmodules` 为空；看到的多个 Git 仓库主要来自插件管理器。
-
-本项目已有固定提交同步、跟随上游、提交预览、离线回滚和可选定时更新实现。本地 Git 测试覆盖更新、回滚、脏仓库保护、失败不切换、清单校验和定时选择；定时器仅通过 mock 验证，尚未完成真实用户 systemd 会话验收。
-
-## 后续实施计划
-
-| 顺序 | 工作 | 验收条件 |
-| --- | --- | --- |
-| 1 | 完成现有插件更新功能验收 | 真实用户会话中验证定时执行、日志、关闭与失败重试；断网后本地插件仍能加载 |
-| 2 | 通用受管仓库清单：已实现 | URL、独立目录、提交锁与分支策略；重复/越界/重叠/符号链接校验测试通过 |
-| 3 | 更新预览与逐仓库回滚：已实现 | 旧/新提交、离线回滚与修改保护测试通过 |
-| 4 | 自动更新策略：已实现，待真实会话验收 | 按仓库 manual/auto、统一 daily/weekly/monthly 周期、失败记录、运行锁 |
-
-剩余验收为第 1 项的真实用户会话及真实远端异常场景。功能由 `setup.sh` 编排，不在 Shell 启动阶段执行联网更新，也不自动更新项目自身代码。
+2026-12-02 验证：40 项测试、Docker ShellCheck、实际 Bash/Zsh 本地 Git 后台触发测试通过；关闭自动更新时的 PTY 启动测量和 strace 禁止联网检查通过。本轮没有重新安装完整 workstation，也没有把本地 Git transport 测试标记为真实公网更新验收。

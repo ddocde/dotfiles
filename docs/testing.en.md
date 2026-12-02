@@ -1,8 +1,8 @@
 [简体中文](testing.md)
 
-After full installation, run `bash tests/shell-startup-docker.sh` in the retained container. It records the first measured PTY readiness time and five subsequent samples, rather than a physical cold boot or GUI paint time. Curl/wget/Git network commands are blocked; strace checks Bash/Zsh startup for IPv4/IPv6 socket creation and connections.
+After full installation, run `bash tests/shell-startup-docker.sh` in the retained container. It records the first measured PTY readiness time and five subsequent samples, rather than a physical cold boot or GUI paint time. Automatic background updates are disabled with DOTFILES_AUTO_UPDATE=0 for this measurement. Curl/wget/Git network commands are blocked; strace checks Bash/Zsh startup for IPv4/IPv6 socket creation and connections.
 
-`bash tests/toolchains-docker.sh` compiles and runs C/C++/Rust/Go and executes Node/Python examples, beyond version checks. `bash tests/desktop-docker.sh` exercises an isolated real D-Bus/dconf backend: apply, repeat, restore. Neither proves graphical-session behavior; systemd scheduling remains mocked plus unit syntax validation.
+`bash tests/toolchains-docker.sh` compiles and runs C/C++/Rust/Go and executes Node/Python examples, beyond version checks. `bash tests/desktop-docker.sh` exercises an isolated real D-Bus/dconf backend: apply, repeat, restore. Neither proves graphical-session behavior; terminal background updates are covered by tests/repo-auto-update.sh and tests/terminal-hook-docker.sh.
 
 # Testing
 
@@ -37,4 +37,4 @@ docker logs --tail 200 dotfiles-test-workstation
 
 After inspection, remove it explicitly with `docker rm dotfiles-test-workstation`. Use `--network official` instead of `--network china` only when deliberately testing official upstream sources.
 
-Measure shell cold and warm startup separately and reject any startup network access.
+Measure shell cold and warm startup separately and reject startup network access with DOTFILES_AUTO_UPDATE=0.

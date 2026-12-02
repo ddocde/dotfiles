@@ -93,7 +93,7 @@ docker run --name dotfiles-lifecycle-test --network host \
   dotfiles-test:local bash tests/workstation-docker.sh
 ```
 
-It exercises install, repeat, doctor, uninstall, reinstall, and interactive shells. The separate `tests/apt-mirror-docker.sh` runs as root with DOTFILES_DOCKER_TEST=1 in the approved disposable image to test mirror backups, repeats, restore and manual-edit protection. Local test suites inject undeploy failures and modified plugin repositories. GNOME and systemd user scheduling tests are mocked, not real desktop acceptance.
+It exercises install, repeat, doctor, uninstall, reinstall, and interactive shells. The separate `tests/apt-mirror-docker.sh` runs as root with DOTFILES_DOCKER_TEST=1 in the approved disposable image to test mirror backups, repeats, restore and manual-edit protection. Local test suites inject undeploy failures and modified plugin repositories. Terminal-triggered updates are covered separately by tests/terminal-hook-docker.sh using local Git transport. GNOME tests do not prove real graphical-session behavior.
 
 Record any reuse of existing system packages, runtime installations or caches; it is not a fresh network-download test. Adopted Node/Go/Python, Rust toolchains, apt packages and download caches remain installed. Preview repository updates with `./setup.sh repos plan`, then `repos update --yes`; check offline rollback with `repos rollback --repo fzf-tab --yes`. Local modifications must block both operations.
 

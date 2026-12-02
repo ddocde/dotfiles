@@ -5,6 +5,8 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 export HOME=/home/tester/dotfiles-acceptance
 export XDG_CONFIG_HOME="$HOME/.config" XDG_DATA_HOME="$HOME/.local/share"
 export XDG_STATE_HOME="$HOME/.local/state" XDG_CACHE_HOME="$HOME/.cache"
+# Measure the foreground shell separately from explicitly allowed background updates.
+export DOTFILES_AUTO_UPDATE=0
 guard=$(mktemp -d)
 trap 'rm -rf -- "$guard"' EXIT
 for command in curl wget git; do

@@ -2,3 +2,4 @@
 "config/env.sh" = "~/.config/shell/env.sh"
 "config/functions.sh" = "~/.config/shell/functions.sh"
 "config/aliases.sh" = "~/.config/shell/aliases.sh"
+"config/auto-update.sh" = "~/.config/shell/auto-update.sh"

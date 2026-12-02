@@ -28,3 +28,5 @@ This project periodically reviews mature dotfiles managers without adopting thei
 - No migration to chezmoi, yadm, Dotbot, Stow, Nix, or Ansible; xdotter remains the sole configuration deployer.
 
 The review influenced architecture only. No source code or configuration payload was copied from these projects.
+
+The reference project's terminal-triggered plugin update experience is supported through explicit repos update and default seven-day Bash/Zsh background checks.

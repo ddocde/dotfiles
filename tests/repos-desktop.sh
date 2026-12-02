@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
-for library in logging common state network repository-manifest repos desktop; do
+for library in logging common state network repository-manifest repos repo-auto-update desktop; do
     # shellcheck source=/dev/null
     source "$ROOT/lib/$library.sh"
 done
@@ -78,25 +78,18 @@ rm -r "$DOTFILES_DATA_DIR/repositories/extra"
 ln -s "$fixture/upstream" "$DOTFILES_DATA_DIR/repositories/extra"
 if load_repositories; then exit 1; fi
 rm "$DOTFILES_DATA_DIR/repositories/extra"
-# Test scheduling without touching the real user service manager.
+# Terminal scheduling does not invoke a service manager.
 export HOME="$fixture/home" XDG_CONFIG_HOME="$fixture/home/.config" XDG_DATA_HOME="$fixture/home/.local/share"
 export XDG_STATE_HOME="$fixture/home/.local/state" XDG_CACHE_HOME="$fixture/home/.cache"
+DOTFILES_CONFIG_DIR="$XDG_CONFIG_HOME/dotfiles"
 NETWORK_MODE=china
-systemctl() { printf '%s\n' "$*" >> "$fixture/systemctl"; }
+systemctl() { return 99; }
 repos_action schedule-on
-bash -n "$DOTFILES_DATA_DIR/update-repos.sh"
-grep -q -- '--scheduled' "$DOTFILES_DATA_DIR/update-repos.sh"
 REPO_INTERVAL=daily
 repos_action schedule-on
-grep -q 'OnCalendar=daily' "$XDG_CONFIG_HOME/systemd/user/dotfiles-repos.timer"
-if command -v systemd-analyze >/dev/null 2>&1; then
-    mkdir -m 0700 "$fixture/runtime"
-    XDG_RUNTIME_DIR="$fixture/runtime" systemd-analyze --user verify \
-        "$XDG_CONFIG_HOME/systemd/user/dotfiles-repos.service" \
-        "$XDG_CONFIG_HOME/systemd/user/dotfiles-repos.timer"
-fi
+grep -q 'interval=daily' "$DOTFILES_CONFIG_DIR/repo-auto-update.conf"
 repos_action schedule-off
-grep -q 'disable --now dotfiles-repos.timer' "$fixture/systemctl"
+grep -q 'enabled=0' "$DOTFILES_CONFIG_DIR/repo-auto-update.conf"
 # Desktop apply/restore touches only an isolated mocked settings database.
 DOTFILES_ROOT=$ROOT
 export DBUS_SESSION_BUS_ADDRESS=mock:session XDG_CURRENT_DESKTOP=GNOME

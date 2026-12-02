@@ -22,7 +22,7 @@
 | C/C++/Rust/Go/Node/Python 功能 | Codex | Docker 已通过 | 前四者实际编译并运行，Node/Python 执行示例 |
 | 中文/英文文档、AI skill | Codex | 本地校验通过 | 47 份文档配对/链接与 skill validator；发布 CI 见 [Actions](https://github.com/ddocde/dotfiles/actions/workflows/check.yml) 的 main 最新提交 |
 
-未完成的现场验收：真实 GNOME 图形效果、真实 systemd 用户定时器触发与关闭。Ubuntu 20/22/26 完整工具集、ARM、macOS、Termux 没有对应实机验收；后面三者的完整安装目前拒绝执行。屏幕、指纹、电源、驱动与账号不能用 Docker 结果冒充整机克隆。
+未完成的现场验收：真实 GNOME 图形效果。systemd 定时器已按新需求替换为终端触发后台更新，见仓库更新文档。Ubuntu 20/22/26 完整工具集、ARM、macOS、Termux 没有对应实机验收；后面三者的完整安装目前拒绝执行。屏幕、指纹、电源、驱动与账号不能用 Docker 结果冒充整机克隆。
 
 2026-11-20 静态构建及 39 项测试通过，验收代码为 4248034（后续提交仅文档）。真实 apt 安全测试在 dotfiles-closeout-apt-safety 通过。workstation 使用 dotfiles-final-lifecycle，复用指定 Ubuntu 镜像后代的系统包，隔离 HOME、只读挂载。两轮生命周期采用已有运行时；另用新的 dotfiles-fresh-v5 HOME 从空工具目录安装全部运行时，验证其新装路径。只复用已下载的归档/npm/Rust 下载缓存，不复制任何安装目录；不是无缓存联网速度基准。原始日志留在测试环境，不提交包含环境地址的完整日志。
 

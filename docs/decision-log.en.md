@@ -9,3 +9,5 @@
 - Codex and Claude are the documented npm `latest` exceptions.
 - Neovim, Qwen Code, Zellij, Atuin, direnv, KDE, and large shell frameworks are out of scope.
 - Claude's npm distribution deprecation is accepted technical debt.
+
+- Per the updated user preference, Bash/Zsh terminal launches trigger due Git updates in the background every seven days by default, without systemd. Foreground startup does not wait; opt-out and retry cooldown are supported.

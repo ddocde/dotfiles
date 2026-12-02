@@ -30,3 +30,7 @@ dotfiles_source_cache fzf zsh
 [[ -r "$plugin_root/fzf-tab/fzf-tab.plugin.zsh" ]] && source "$plugin_root/fzf-tab/fzf-tab.plugin.zsh"
 [[ -r "$plugin_root/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh" ]] && source "$plugin_root/fast-syntax-highlighting/fast-syntax-highlighting.plugin.zsh"
 dotfiles_source_local
+if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/shell/auto-update.sh" ]]; then
+    source "${XDG_CONFIG_HOME:-$HOME/.config}/shell/auto-update.sh"
+    dotfiles_auto_update
+fi

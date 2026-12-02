@@ -19,3 +19,5 @@ Test cold bootstrap separately with tests/fresh-home-docker.sh: archive caches a
 Validate proportionally: diff checks for docs; syntax, tests and Docker ShellCheck for Shell; install/repeat/doctor/uninstall/reinstall for lifecycle changes; dirty-clone and remote-failure tests for repository updates. Distinguish mocked GNOME settings tests from actual desktop-session validation. Keep Chinese-default and English documentation aligned and report passing, failing and untested results separately.
 
 Shared skills live in `.agents/skills` and deploy through `.agents/xdotter.toml`; add links when adding resources. Keep private bundles outside Git, use `setup.sh migration`, and review redactions locally. See `docs/ai-skills.en.md` in the checkout.
+
+Bash/Zsh launch `repos auto-check` for default seven-day background Git updates, configured by repo-auto-update.conf without systemd. Preserve the nonblocking shared lock and one-hour failure cooldown. Set DOTFILES_AUTO_UPDATE=0 for isolated startup performance/no-network checks.

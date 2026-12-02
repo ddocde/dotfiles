@@ -28,3 +28,5 @@ description: 维护 ddocde/dotfiles 的 Shell 安装脚本、Profile、个人配
 保持中文默认 README 与英文 README.en.md、文档索引及手动流程一致。记录真实通过、失败、未实测；交付前检查工作区、提交内容、CI。提交和推送遵循当前用户授权，不从 skill 自行扩展外部操作权限。
 
 共享技能源码在 `.agents/skills`，清单在 `.agents/xdotter.toml`；新增资源时更新清单。私有包只通过 `setup.sh migration` 放在 Git 工作区外，本地审查过滤结果，绝不提交。见仓库 `docs/ai-skills.md`。
+
+终端自动更新由 Bash/Zsh 调用 `repos auto-check`，默认 7 天；设置在 repo-auto-update.conf，不依赖 systemd。保留全局非阻塞锁和失败 1 小时间隔。性能/禁止联网检查设置 DOTFILES_AUTO_UPDATE=0；不要误删用户要求的后台触发逻辑。

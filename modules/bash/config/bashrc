@@ -15,3 +15,7 @@ dotfiles_source_cache starship bash
 dotfiles_source_cache zoxide bash
 dotfiles_source_cache fzf bash
 dotfiles_source_local
+if [[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/shell/auto-update.sh" ]]; then
+    . "${XDG_CONFIG_HOME:-$HOME/.config}/shell/auto-update.sh"
+    dotfiles_auto_update
+fi

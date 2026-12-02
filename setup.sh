@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
-for library in logging common platform network profile dependency state runtime artifact apt-mirror package deploy doctor repository-manifest repos desktop module; do
+for library in logging common platform network profile dependency state runtime artifact apt-mirror package deploy doctor repository-manifest repos repo-auto-update desktop module; do
     # shellcheck source=/dev/null
     source "$ROOT/lib/$library.sh"
 done
@@ -19,7 +19,7 @@ Usage:
   ./setup.sh list
   ./setup.sh migration <export|plan|import> DIRECTORY [--yes] [--dry-run]
   ./setup.sh apt-mirror <tuna|restore> --yes [--dry-run]
-  ./setup.sh repos <status|plan|sync|update|rollback|schedule-on|schedule-off> [OPTIONS]
+  ./setup.sh repos <status|plan|sync|update|rollback|schedule-on|schedule-off|schedule-status|auto-check> [OPTIONS]
   ./setup.sh desktop <plan|apply|restore> [--yes] [--dry-run]
   ./setup.sh <plan|status|install|deploy|doctor|update|uninstall> [PROFILE] [OPTIONS]
   ./setup.sh module <plan|status|install|deploy|doctor|update|uninstall> MODULE [OPTIONS]
@@ -34,7 +34,7 @@ Options:
   --purge-packages          remove selected apt packages on uninstall
   --verbose                 print executed commands
   --repo NAME               select one managed repository
-  --interval PERIOD         weekly (default), daily, or monthly timer
+  --interval PERIOD         weekly (default), daily, or monthly terminal checks
 EOF
 }
 
@@ -106,8 +106,13 @@ if [[ $COMMAND == desktop ]]; then
     exit
 fi
 if [[ $COMMAND == repos ]]; then
+    if [[ $TARGET == auto-check ]]; then
+        is_noninteractive && (( ! ASSUME_YES )) && { die 'auto-check requires --yes'; exit 1; }
+        repos_auto_check
+        exit
+    fi
     load_network_mode
-    if [[ $TARGET != status && $TARGET != plan ]]; then
+    if [[ $TARGET != status && $TARGET != plan && $TARGET != schedule-status ]]; then
         is_noninteractive && (( ! ASSUME_YES )) && { die 'repository mutations require --yes'; exit 1; }
         state_init
         acquire_run_lock
@@ -115,7 +120,7 @@ if [[ $COMMAND == repos ]]; then
     fi
     repo_rc=0
     repos_action "$TARGET" || repo_rc=$?
-    if [[ $TARGET != status && $TARGET != plan ]]; then
+    if [[ $TARGET != status && $TARGET != plan && $TARGET != schedule-status ]]; then
         record_run repositories "$TARGET" "$repo_rc"
         (( repo_rc == 0 )) || record_failure repositories "$TARGET failed (exit $repo_rc); inspect repos status and retry"
     fi

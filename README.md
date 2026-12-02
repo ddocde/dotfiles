@@ -11,7 +11,7 @@
 - 一条公开入口：`./setup.sh`。
 - Profile 表达使用场景，Module 表达工具的安装、更新、卸载、配置和检查。
 - 下载的固定二进制采用版本和 SHA-256 锁定；Codex 与 Claude Code 是有意保留的 `latest` 例外。
-- Shell 启动不联网，也不动态生成初始化脚本。
+- Shell 初始化不动态生成脚本；终端启动到期后可在后台更新 Git 插件。
 - 默认拒绝覆盖已有文件、拒绝强制部署，也不会自动移除 apt 软件包。
 - 身份、密钥、Token、登录状态和私有代理均不进入仓库。
 
@@ -124,18 +124,19 @@ Ubuntu 20.04 及之后版本安装/更新时默认启用清华 apt 镜像（自�
 ./setup.sh module uninstall go --yes
 ```
 
-插件仓库也可以更新，并可开启每周后台更新：
+插件仓库支持手动更新；打开 Bash/Zsh 后默认每 7 天触发一次后台更新：
 
 ```bash
 ./setup.sh repos status
 ./setup.sh repos plan
 ./setup.sh repos update --yes
 ./setup.sh repos rollback --repo fzf-tab --yes
-./setup.sh repos schedule-on --yes
+./setup.sh repos schedule-status
+./setup.sh repos schedule-on --interval weekly --yes
 ./setup.sh repos schedule-off --yes
 ```
 
-只管理清单内的克隆；默认锁定安装提交，跟随上游后记录本机覆盖，并保留一个离线回滚点。额外 Git 仓库可声明公开 URL、独立目录、锁定/分支策略和 manual/auto 更新选择。有本地修改会拒绝更新。Shell 启动不联网，定时器由用户 systemd 执行，支持每日/每周/每月。详见[仓库更新](docs/repository-updates.md)。
+只管理清单内的克隆；默认锁定安装提交，跟随上游后记录本机覆盖，并保留一个离线回滚点。额外 Git 仓库可声明公开 URL、独立目录、锁定/分支策略和 manual/auto 更新选择。有本地修改会拒绝更新。由交互 Bash/Zsh 启动本地间隔检查，到期后台更新，不阻塞提示符、不依赖 systemd；支持每日/每周/每月。详见[仓库更新](docs/repository-updates.md)。
 
 GNOME 用户可用 `./setup.sh desktop plan` 预览有限桌面偏好，再显式执行 `desktop apply --yes` 或 `desktop restore --yes`。按键备份，不包含显示器、驱动、账号或硬件专用参数；通过 mock 和隔离 dconf 后端测试，实际图形会话尚未验收。
 

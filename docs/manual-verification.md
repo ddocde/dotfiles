@@ -300,7 +300,7 @@ docker exec --env DOTFILES_DOCKER_TEST=1 \
 
 目标 HOME 必须不存在；脚本只复制已下载的归档/npm/Rust 缓存，不复制配置、安装状态或运行时。缓存可用时复用缓存，否则联网下载。`tests/npm-config-docker.sh` 在专用验收 HOME 验证私有 .npmrc 内容不变；不会读取宿主机 HOME。
 
-插件更新可先用 `./setup.sh repos plan` 预览，再 `repos update --yes`；用 `repos rollback --repo fzf-tab --yes` 验证离线回滚。有本地修改时两者都应拒绝。真实用户定时器和 GNOME 设置需要独立会话验证，不能用本指南的 Docker 结果代替。
+插件更新可先用 `./setup.sh repos plan` 预览，再 `repos update --yes`；用 `repos rollback --repo fzf-tab --yes` 验证离线回滚。有本地修改时两者都应拒绝。终端自动更新另见 tests/terminal-hook-docker.sh；真实 GNOME 设置需要独立会话验证，不能用本指南的 Docker 结果代替。
 
 同时满足以下条件即可认为手动验证通过：
 
