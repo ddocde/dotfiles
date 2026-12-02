@@ -139,9 +139,7 @@ run_with_source_fallback() {
 }
 
 npm_install_global() {
-    # Keep the wrapper waiting for its foreground child after TERM so timeout's
-    # kill-after can terminate an npm process that ignores cancellation.
-    run_with_source_fallback npm bash -c 'trap "exit 124" TERM; npm_install_checked "$@"' _ "$@"
+    run_with_source_fallback npm bash "$DOTFILES_ROOT/scripts/npm-attempt.sh" "$@"
 }
 
 npm_install_checked() {
