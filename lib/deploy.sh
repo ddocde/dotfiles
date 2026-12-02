@@ -12,25 +12,33 @@ xd_path() {
     printf '%s\n' "$vendor"
 }
 
+module_deployment_root() {
+    # Skills have a shared, discoverable source tree rather than copied module data.
+    if [[ $1 == ai-skills ]]; then printf '%s/.agents\n' "$DOTFILES_ROOT"
+    else printf '%s/modules/%s\n' "$DOTFILES_ROOT" "$1"; fi
+}
+
 deploy_module() {
-    local module=$1 mode=${2:-deploy} config="$DOTFILES_ROOT/modules/$1/xdotter.toml" xd
+    local module=$1 mode=${2:-deploy} config xd directory
+    directory=$(module_deployment_root "$module")
+    config="$directory/xdotter.toml"
     [[ -f $config ]] || return 0
     xd=$(xd_path) || return 1
     # xdotter 0.5.2 validates its TOML and paths while building a dry-run plan;
     # it does not expose the legacy `validate` subcommand.
     if [[ $mode == undeploy ]]; then
         if (( DRY_RUN )); then
-            (cd "$DOTFILES_ROOT/modules/$module" && "$xd" undeploy --dry-run)
+            (cd "$directory" && "$xd" undeploy --dry-run)
         else
-            (cd "$DOTFILES_ROOT/modules/$module" && "$xd" undeploy)
+            (cd "$directory" && "$xd" undeploy)
         fi
         return $?
     fi
-    (cd "$DOTFILES_ROOT/modules/$module" && "$xd" deploy --dry-run) || return 1
+    (cd "$directory" && "$xd" deploy --dry-run) || return 1
     if (( DRY_RUN )); then return 0
     else
         if (( ASSUME_YES )); then _reject_link_conflicts "$module" || return 1; fi
-        (cd "$DOTFILES_ROOT/modules/$module" && "$xd" deploy) || return 1
+        (cd "$directory" && "$xd" deploy) || return 1
     fi
 }
 
@@ -39,7 +47,7 @@ _reject_link_conflicts() {
     while IFS=$'\t' read -r source target; do
         [[ -n $target ]] || continue
         expanded=${target/#\~/$HOME}
-        expected="$DOTFILES_ROOT/modules/$module/$source"
+        expected="$(module_deployment_root "$module")/$source"
         [[ ! -e $expanded && ! -L $expanded ]] || [[ -L $expanded && $(readlink -f "$expanded") == "$(readlink -f "$expected")" ]] || {
             die "configuration conflict: $expanded (non-interactive mode never overwrites)"; return 1;
         }
@@ -47,7 +55,8 @@ _reject_link_conflicts() {
 }
 
 module_links() {
-    local config="$DOTFILES_ROOT/modules/$1/xdotter.toml"
+    local config
+    config="$(module_deployment_root "$1")/xdotter.toml"
     [[ -f $config ]] || return 0
     # Repository manifests use quoted source/target pairs in a single [links] table.
     awk -F '"' '/^\[links\]/ { links=1; next } /^\[/ { links=0 } links && /^"/ { print $2 "\t" $4 }' "$config"

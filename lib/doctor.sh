@@ -4,7 +4,7 @@ doctor_module() {
     local module=$1 source target expected name version url checksum artifact output size
     while IFS=$'\t' read -r source target; do
         [[ -n $source ]] || continue
-        expected="$DOTFILES_ROOT/modules/$module/$source"
+        expected="$(module_deployment_root "$module")/$source"
         target=${target/#\~/$HOME}
         if [[ ! -e $target || ! -e $expected || ! -L $target || $(readlink -f -- "$target") != "$(readlink -f -- "$expected")" ]]; then
             die "$module: configuration link missing or changed: $target; run module deploy $module"

@@ -26,3 +26,5 @@ description: 维护 ddocde/dotfiles 的 Shell 安装脚本、Profile、个人配
 验证随修改风险选择：文档差异检查；Shell 语法、测试和 Docker ShellCheck；生命周期改动运行 Docker 全流程（首装、重复、doctor、卸载、重装）；插件更新注入脏仓库和远端失败；桌面操作在 GNOME session 或 mock 中验证，并区分两者。
 
 保持中文默认 README 与英文 README.en.md、文档索引及手动流程一致。记录真实通过、失败、未实测；交付前检查工作区、提交内容、CI。提交和推送遵循当前用户授权，不从 skill 自行扩展外部操作权限。
+
+共享技能源码在 `.agents/skills`，清单在 `.agents/xdotter.toml`；新增资源时更新清单。私有包只通过 `setup.sh migration` 放在 Git 工作区外，本地审查过滤结果，绝不提交。见仓库 `docs/ai-skills.md`。

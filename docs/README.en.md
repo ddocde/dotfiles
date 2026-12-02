@@ -11,3 +11,5 @@
 - [Acceptance ledger](completion-ledger.en.md), [AI skill](../.agents/skills/dotfiles-maintainer/references/workflow.en.md)
 
 Chinese is the default entry point. Current user documentation has an English counterpart. upstream-analysis is archived research, not current feature documentation.
+
+- [AI skills and private migration](ai-skills.en.md)

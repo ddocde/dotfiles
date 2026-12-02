@@ -38,6 +38,8 @@ See the [English documentation index](docs/README.en.md), [support matrix](docs/
 
 ## Profiles
 
+The developer/workstation profiles deploy shared AI skills to Codex and Claude. Device debugging skills use a private bundle outside Git. See [AI skills and private migration](docs/ai-skills.en.md).
+
 Profiles are ordered text manifests in `profiles/*.list`. They support comments, `@include`, and optional modules:
 
 ```text

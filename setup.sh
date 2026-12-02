@@ -17,6 +17,7 @@ usage() {
     cat <<'EOF'
 Usage:
   ./setup.sh list
+  ./setup.sh migration <export|plan|import> DIRECTORY [--yes] [--dry-run]
   ./setup.sh apt-mirror <tuna|restore> --yes [--dry-run]
   ./setup.sh repos <status|plan|sync|update|rollback|schedule-on|schedule-off> [OPTIONS]
   ./setup.sh desktop <plan|apply|restore> [--yes] [--dry-run]
@@ -42,10 +43,15 @@ COMMAND=${1:-}; [[ -n $COMMAND ]] || { usage; exit 2; }; shift || true
 MODULE_MODE=0
 APT_MIRROR=''
 if [[ $COMMAND == module ]]; then MODULE_MODE=1; COMMAND=${1:-}; shift || true; fi
-case $COMMAND in desktop|repos|apt-mirror|list|plan|status|install|deploy|doctor|update|uninstall) ;; -h|--help) usage; exit 0;; *) usage >&2; exit 2;; esac
+case $COMMAND in migration|desktop|repos|apt-mirror|list|plan|status|install|deploy|doctor|update|uninstall) ;; -h|--help) usage; exit 0;; *) usage >&2; exit 2;; esac
 
 TARGET=
 if [[ $COMMAND != list && ${1:-} != --* ]]; then TARGET=$1; shift; fi
+MIGRATION_DIRECTORY=
+if [[ $COMMAND == migration ]]; then
+    require_value directory "${1:-}"
+    MIGRATION_DIRECTORY=$1; shift
+fi
 while (($#)); do
     case $1 in
         --dry-run) DRY_RUN=1;;
@@ -65,6 +71,21 @@ while (($#)); do
 done
 
 detect_platform
+if [[ $COMMAND == migration ]]; then
+    case $TARGET in export|plan|import) ;; *) die 'migration requires export, plan, or import'; exit 2;; esac
+    if [[ $TARGET != plan ]] && (( ! DRY_RUN )); then
+        is_noninteractive && (( ! ASSUME_YES )) && { die 'migration mutations require --yes'; exit 1; }
+        if [[ $TARGET == import ]]; then
+            state_init
+            acquire_run_lock
+            trap release_run_lock EXIT
+        fi
+    fi
+    migration_xd=$(xd_path)
+    python3 "$ROOT/scripts/migrate-skills.py" "$TARGET" "$MIGRATION_DIRECTORY" \
+        --xd "$migration_xd" --public "$ROOT/.agents/skills" --dry-run "$DRY_RUN"
+    exit
+fi
 if [[ -z $APT_MIRROR ]]; then
     APT_MIRROR=keep
     if [[ $DOTFILES_OS == linux && $COMMAND =~ ^(install|update|plan)$ ]]; then

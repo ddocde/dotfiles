@@ -38,6 +38,8 @@ Profile
 
 ## Profile
 
+AI 技能随 developer/workstation 部署到 Codex 与 Claude；设备调试技能通过仓库外的私有包迁移。见 [AI skills 与私有迁移](docs/ai-skills.md)。
+
 Profile 是按顺序读取的纯文本清单，位于 `profiles/*.list`。支持注释、`@include` 和可选模块：
 
 ```text

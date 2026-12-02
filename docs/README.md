@@ -11,3 +11,5 @@
 - [本轮验收台账](completion-ledger.md)、[AI 维护 skill](../.agents/skills/dotfiles-maintainer/SKILL.md)
 
 中文是默认入口；每份当前使用文档提供 English 链接。upstream-analysis 是历史审计材料，保留原文，不作为当前功能说明。
+
+- [AI skills 与私有迁移](ai-skills.md)
