@@ -4,6 +4,8 @@
 
 Use only the approved Ubuntu image. Never install the complete profile on your host for testing. Keep a named container (omit --rm) so failures and logs remain inspectable. Do not mount host HOME or pass credentials.
 
+After container verification, use the separate [desktop and new-machine checklist](manual-desktop-acceptance.en.md). Container results do not prove a complete laptop migration.
+
 ## Prepare and build
 
 ```bash

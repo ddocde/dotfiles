@@ -3,6 +3,7 @@
 [English](README.en.md) · [项目首页](../README.md)
 
 - [安装](installation.md)、[手动 Docker 验证](manual-verification.md)、[平台支持](support-matrix.md)
+- [图形界面与新机人工验收](manual-desktop-acceptance.md)
 - [Profile](profiles.md)、[模块](modules.md)、[架构](architecture.md)、[xdotter](xdotter.md)
 - [网络与镜像](network-and-mirrors.md)、[插件仓库更新](repository-updates.md)
 - [本机迁移清单](configuration-migration.md)、[本地私有配置](local-config.md)、[自定义](customization.md)

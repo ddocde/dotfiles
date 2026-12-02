@@ -2,32 +2,72 @@
 
 [English](completion-ledger.en.md)
 
-验收范围：Ubuntu 24.04 x86_64 的个人开发环境。原参考项目与宿主机配置保持独立。默认中文，提供英文使用文档与 AI skill。
+范围：Ubuntu 24.04 x86_64，标准 HOME/XDG 路径。以下区分当前回归、历史证据与尚待人工确认的项目，不把 Docker 结果当作整台电脑迁移完成。
 
-| 项目 | 负责人 | 当前状态 | 验收证据/下一步 |
-| --- | --- | --- | --- |
-| 运行锁、卸载失败传播、精确链接所有权 | Codex | 验收通过 | 单元/故障注入与两轮完整卸载重装 |
-| doctor 版本、链接、缓存、全部 LSP | Codex | 验收通过 | 全 workstation doctor；YAML LSP initialize/shutdown |
-| 本机 Zsh/Bash/Git/WezTerm 通用习惯 | Codex | 验收通过 | 交互/非交互 Shell、配置解析与符号链接验证；未验证 GUI 显示效果 |
-| Nerd Font | Codex | Docker 已通过 | v3.4.0 真实分段下载、SHA256、fc-match 返回 FiraCode Nerd Font |
-| 通用 Git 清单、预览、离线回滚与更新策略 | Codex | 本地及真实 GitHub 测试通过 | fzf-tab 克隆/更新/回滚、修改保护、关闭代理端口模拟断网后保留原提交；timer 仅 mock 和 unit 语法检查 |
-| GNOME 偏好 | Codex | 隔离后端通过 | 真实 D-Bus/dconf 应用/重复/恢复；实际图形会话未验收，不在宿主机应用 |
-| apt 清华失败后恢复重试 | Codex | 验收通过 | Mock 失败传播；真实清华索引/下载、备份恢复和手动修改保护 |
-| minimal 首装、重复、doctor、卸载、重装 | Codex | Docker 已通过 | 2026-11-20，dotfiles-closeout-minimal；ACCEPTANCE PASSED |
-| workstation 安装、重复、doctor、卸载、重装 | Codex | 冻结代码连续两轮通过 | 2026-11-20 11:06:17Z、11:07:42Z，tests/workstation-docker.sh |
-| 空配置/空用户工具目录首次引导 | Codex | 通过 | 11:00:08Z–11:09:11Z，dotfiles-fresh-v5；只复制下载缓存，不复制运行时/配置/状态 |
-| 单模块卸载及版本选择隔离 | Codex | 通过 | 实际卸载新装 Go，mise/Node/Python 保留，Node 不触发 Go 自动重装；恢复后完整 doctor |
-| 用户私有 npmrc | Codex | 通过 | tests/npm-config-docker.sh；scope/token 样本在真实 nrm 模块安装前后字节一致 |
-| Shell PTY 启动基线、无网络启动 | Codex | Docker 已通过 | 首轮/后续样本、网络命令拦截与 strace；见下方数据 |
-| C/C++/Rust/Go/Node/Python 功能 | Codex | Docker 已通过 | 前四者实际编译并运行，Node/Python 执行示例 |
-| 中文/英文文档、AI skill | Codex | 本地校验通过 | 47 份文档配对/链接与 skill validator；发布 CI 见 [Actions](https://github.com/ddocde/dotfiles/actions/workflows/check.yml) 的 main 最新提交 |
+## 当前回归：2026-12-02
 
-未完成的现场验收：真实 GNOME 图形效果。systemd 定时器已按新需求替换为终端触发后台更新，见仓库更新文档。Ubuntu 20/22/26 完整工具集、ARM、macOS、Termux 没有对应实机验收；后面三者的完整安装目前拒绝执行。屏幕、指纹、电源、驱动与账号不能用 Docker 结果冒充整机克隆。
+当前冻结测试版本为 `890823fc7729026c897bd82c207816fb53ae94e4`。旧版 `f04de43` 在实际安装中暴露 npm 取消/重试竞态；旧流程退出后才修改实现，新增的父进程提前退出用例在旧版失败、修复版通过。当前版本运行期间仅整理文档。源码只读挂载，使用指定 Ubuntu 镜像构建的 `dotfiles-test:local`，容器为 `dotfiles-regression-20261202`。
 
-2026-11-20 静态构建及 39 项测试通过，验收代码为 4248034（后续提交仅文档）。真实 apt 安全测试在 dotfiles-closeout-apt-safety 通过。workstation 使用 dotfiles-final-lifecycle，复用指定 Ubuntu 镜像后代的系统包，隔离 HOME、只读挂载。两轮生命周期采用已有运行时；另用新的 dotfiles-fresh-v5 HOME 从空工具目录安装全部运行时，验证其新装路径。只复用已下载的归档/npm/Rust 下载缓存，不复制任何安装目录；不是无缓存联网速度基准。原始日志留在测试环境，不提交包含环境地址的完整日志。
+| 项目 | 状态 | 证据与范围 |
+| --- | --- | --- |
+| 静态构建、ShellCheck、单元与集成测试 | 通过 | 40 项测试；含终端自动更新间隔、并发、断网/脏仓库恢复与关闭 |
+| workstation 安装→重复→doctor→卸载→重装→doctor | 通过 | 08:19:53Z–08:28:16Z；六阶段顺序完整，退出码 0、ACCEPTANCE PASSED |
+| 从空用户目录开始的引导 | 有失败后续装 | 最初没有 .local/share、.cargo 或 Rust toolchains；网络失败后恢复首轮目录继续，不计为单次无中断全新引导 |
+| 公共 AI skills 与私有迁移保护 | 通过 | tests/skills-docker.sh；重复部署、doctor、卸载、冲突、dry-run、过滤和篡改拒绝 |
+| Bash/Zsh 终端触发后台更新 | 通过 | tests/terminal-hook-docker.sh；真实 Shell、本地 Git transport、阻塞 Git 时前台仍返回、重复启动及关闭；不等于真实公网更新验收 |
+| GNOME 白名单应用/重复/恢复 | 隔离后端通过 | tests/desktop-docker.sh；真实 D-Bus/dconf，没有图形会话 |
+| C/C++/Rust/Go/Node/Python 功能 | 重装后通过 | tests/toolchains-docker.sh 实际编译执行与 Python venv/SSL/SQLite |
+| 用户 npmrc 保护 | 通过 | 先卸载 nrm，再在 scope/token 样本存在时实际重装；样本字节不变，随后恢复并通过完整 doctor |
+| Shell PTY 测量与禁止联网检查 | 通过 | tests/shell-startup-docker.sh；DOTFILES_AUTO_UPDATE=0，命令拦截及 strace 检查通过 |
+| npm 取消/重试竞态 | 修复并通过 | 旧版最终回归用例退出 1，修复版退出 0；40 项测试与真实完整生命周期通过 |
+| 凭据边界与默认自动更新 | 通过 | 没有 .npmrc、Codex auth.json 或 Claude credentials；默认 enabled=1、weekly |
+| 中英文文档与三个公共 skills | 通过 | 58 份文档配对/链接检查；三个 skill validator 通过 |
 
-失败与修复：字体原 180 秒预算不足；npm 可在原生依赖下载失败时返回 0；取消后 npm 子进程和暂存目录导致 ENOTEMPTY；nrm 2 忽略独立配置路径；未版本化 rustup-init 与固定校验和不匹配；Python 动态解析回落到 pyenv 后超时。均已修正。一次测试因运行期间编辑 setup.sh 而读取错位中止，最终冻结代码后从新 HOME 完整重跑，未计入通过次数。继承代理时大文件曾出现 TLS 错误，最终实装使用容器直连；未修改宿主机代理。
+首轮直连从镜像基础状态安装了系统 apt 包，并从空用户目录引导 Rust、Go；随后 Python 镜像返回 403，官方源约 30–40 KB/s，在 900 秒预算耗尽后以 124 失败。这次不计为通过。另在新空目录尝试全量代理及分流代理，因 Rust 回退链路较慢主动中止，日志同样保留。最终恢复首轮目录，继承现有代理并用 NO_PROXY 让国内镜像、Rust 官方源及 npm 官方仓库走直连，继续验证完整生命周期。
 
-最终 Shell 基线（同容器 PTY，交互就绪，毫秒）：Bash 首测 158.66，后五轮中位数 127.95；Zsh 首测 799.69，后五轮中位数 674.27。缓存已由生命周期检查预热，不等于物理冷启动，也不测 GUI 绘制。较早首次测量 Zsh 曾为 6451.10 ms，保留在原始记录，不能与热样本混用。网络命令拦截与 IPv4/IPv6 socket 检查通过，未设置任意绝对性能阈值。
+修复前，Claude 镜像超时后旧 npm 清理与官方安装重叠，出现 TAR_ENTRY_ERROR 和 spawn sh ENOENT（254）。包装器现在在 TERM 后保持存活，直到 GNU timeout 的进程组 KILL 完成，再允许官方重试；修复前后的复现用例和真实失败日志均保留。
 
-主机保留的原始记录：/tmp/dotfiles-frozen-lifecycle.log、/tmp/dotfiles-fresh-home-v5.log、/tmp/dotfiles-owned-runtime.log、/tmp/dotfiles-npm-config-final.log、/tmp/dotfiles-shell-startup-final-v2.log。容器 /tmp 下会保存对应副本，供本人检查。
+最终运行属于“空目录起步、网络失败后续装”，复用首轮已安装的 Rust/Go 与系统 apt 包；没有从其他环境复制已安装用户工具。归档/npm 下载缓存可复用。这不是一次不中断的全新引导，也不是无缓存速度基准；不能证明所有网络下无代理安装均可成功。原始日志可能包含基础镜像环境地址，不提交公开仓库。
+
+容器保留供本人检查：
+
+```bash
+docker ps --filter name=dotfiles-regression-20261202
+docker exec dotfiles-regression-20261202 tail -n 30 /tmp/dotfiles-regression-lifecycle.log
+```
+
+进入已安装环境时，覆盖镜像默认的 HOME/XDG：
+
+```bash
+docker exec -it \
+  --env HOME=/home/tester/dotfiles-acceptance \
+  --env XDG_CONFIG_HOME=/home/tester/dotfiles-acceptance/.config \
+  --env XDG_DATA_HOME=/home/tester/dotfiles-acceptance/.local/share \
+  --env XDG_STATE_HOME=/home/tester/dotfiles-acceptance/.local/state \
+  --env XDG_CACHE_HOME=/home/tester/dotfiles-acceptance/.cache \
+  dotfiles-regression-20261202 zsh -l
+```
+
+需要联网时按[网络说明](network-and-mirrors.md)另行传入现有代理与 NO_PROXY。容器不会从宿主机自动取得这些变量。
+
+本轮 PTY 交互就绪时间（毫秒）：Bash 首测 78.14、后五轮中位数 69.24；Zsh 首测 635.41、中位数 633.39。自动更新已关闭、配置缓存已预热；不是物理冷启动或 GUI 绘制，也不据跨容器历史数值宣称性能提升。
+
+完整私有证据保存在主机 `~/.local/state/dotfiles/acceptance/20261202`，目录 700、文件 600，包含 metadata.json、artifacts.sha256、真实安装/失败日志、版本/所有权记录、启动样本和 strace。历史 failures.tsv 保留，不代表最终 doctor 失败。没有保存代理端点或真实账号凭据，也没有把原始日志上传 GitHub。
+
+主机日志：`/tmp/dotfiles-regression-fixed-static-20261202.log`、`/tmp/dotfiles-regression-lifecycle-20261202.log`、`/tmp/dotfiles-regression-skills-20261202.log`、`/tmp/dotfiles-regression-terminal-20261202.log`、`/tmp/dotfiles-regression-desktop-20261202.log`。当前代码校验清单为 `/tmp/dotfiles-regression-fixed-code-20261202.sha256`；旧版清单为 `/tmp/dotfiles-regression-code-20261202.sha256`；首轮失败原始日志为 `/tmp/dotfiles-regression-direct-failed-20261202.log`。这些 /tmp 文件是工作副本，持久副本位于上述私有证据目录。
+
+## 仍待人工确认
+
+按[图形界面与新机人工验收](manual-desktop-acceptance.md)逐项记录：WezTerm 字体、图标、透明度与快捷键；GNOME 实际外观；当前笔记本旧配置切换；真实新电脑安装、私有包传输及 AI 客户端技能发现。宿主机配置未切换、私有包未上传 GitHub，不能将这些项目标记为完成。
+
+Ubuntu 20/22/26 完整工具集尚无对应实装验收；ARM、macOS、Termux 的完整安装尚不支持。屏幕、指纹、电源、驱动、账号和密钥不属于公共配置克隆范围。systemd 定时器已被 Bash/Zsh 终端触发机制替代，不再列为待开发功能。
+
+## 历史验收
+
+2026-11-20，代码 `4248034` 完成 39 项测试、minimal 生命周期、连续两轮 workstation 生命周期和独立空用户工具目录引导。历史容器包括 dotfiles-closeout-minimal、dotfiles-final-lifecycle、dotfiles-fresh-v5；既有运行时复用与空目录新装分别记录。apt 清华失败恢复、单模块运行时所有权、私有 npmrc、实际工具链示例和 YAML LSP initialize/shutdown 均有当时通过记录，不冒充本轮复测。
+
+当时同容器 PTY 数据（毫秒）：Bash 首测 158.66、后五轮中位数 127.95；Zsh 首测 799.69、中位数 674.27。不是物理冷启动或 GUI 绘制；早期 6451.10 ms 的 Zsh 样本保留在原始记录，不能与热样本混用。跨容器数据不能直接当性能改善证明。
+
+历史修复包括字体下载预算、npm 原生依赖失败却返回零、取消后的子进程/ENOTEMPTY、nrm 独立配置路径、rustup-init 版本锁和 Python 锁定预编译引导。曾有一次运行中编辑 setup.sh 导致读取错位；该次不计通过，之后冻结代码重新执行。本轮同样保持实现冻结。
+
+历史主机日志包括 `/tmp/dotfiles-frozen-lifecycle.log`、`/tmp/dotfiles-fresh-home-v5.log`、`/tmp/dotfiles-owned-runtime.log`、`/tmp/dotfiles-npm-config-final.log`、`/tmp/dotfiles-shell-startup-final-v2.log`。最新公开 CI 见 [Actions](https://github.com/ddocde/dotfiles/actions/workflows/check.yml)。

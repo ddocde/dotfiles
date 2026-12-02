@@ -27,7 +27,7 @@ GitHub 文件和插件优先 ghfast.top、mirror.ghproxy.com，之后官方。�
 
 VS Code 可先从官方 CDN 预取，WezTerm 可先从 Release 预取；两者均以已验证签名的 apt 索引中的 SHA256 校验后才交给 apt 安装。大于等于 8 MiB 的包尝试四段并行 Range 请求，要求 HTTP 206、长度正确与合并校验通过；失败后尝试下一源，再回退顺序下载，预取失败最终交给 apt。分段请求每次最多 900 秒，顺序包下载每次最多 1800 秒，另有重试，不保证总时间等于单次超时。
 
-固定 Release 缓存在 `~/.cache/dotfiles/downloads`，重新使用前校验。旧版 data/bin 中的归档只有通过当前锁校验才迁入缓存。卸载不删除下载缓存；mise 配置保留后续下载的运行时归档，已有安装不保证具备离线重装所需缓存。
+固定 Release 缓存在 `~/.cache/dotfiles/downloads`，重新使用前校验。旧版 data/bin 中的归档只有通过当前锁校验才迁入缓存。卸载保留项目固定 Release 与 npm 下载缓存。mise 删除自有运行时时可能同时清理其运行时归档；本轮 Node/Go/Python 重装重新联网下载，不能保证离线重装。
 
 ## npm 与运行时
 
@@ -59,3 +59,18 @@ DOTFILES_PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ```
 
 字段按白名单解析，不执行 Shell。完整参数来源见英文版所列 npm/mise/rustup 官方文档。
+
+## 本轮实测的网络故障
+
+2026-12-02 回归中，Python 的 GitHub 镜像返回 403，官方直连约 30–40 KB/s，最终超过 900 秒预算；切换现有代理后才继续安装。Rust 的镜像也曾返回 504。镜像可用性与本机网络相关，不能把 fallback 存在等同于任意网络下一次安装必定成功。原始失败和重试条件见[验收台账](completion-ledger.md)。
+
+已有代理时，可以仅在本次会话中让这些公共下载域名直连，保留其他请求的代理设置：
+
+```bash
+export NO_PROXY="${NO_PROXY:-},rsproxy.cn,.rsproxy.cn,static.rust-lang.org,mirrors.nju.edu.cn,npmmirror.com,.npmmirror.com,nodejs.org,.nodejs.org,registry.npmjs.org,mirrors.tuna.tsinghua.edu.cn"
+export no_proxy="$NO_PROXY"
+```
+
+这只是本轮使用的分流条件，不会自动修改用户代理配置。Docker 需显式传入已有大小写代理变量及 `--env NO_PROXY --env no_proxy`。不要公开代理地址、认证信息或完整环境输出。
+
+大包预取出现 TLS/Range 警告时，安装器可能继续使用 npm 常规下载，不能仅凭警告判断最终结果。等当前运行退出后，再按实际失败模块重试，例如 `./setup.sh module install claude --network official --yes`；不要同时启动另一个安装器，也不要删除 `run.flock` 来解锁。

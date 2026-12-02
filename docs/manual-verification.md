@@ -4,6 +4,8 @@
 
 这份指南用于在一个可保留、可重复进入的 Docker 容器中，手动验证 `workstation` 的完整安装、幂等性、配置链接和 doctor。
 
+Docker 通过后，图形效果与本人新机体验按[人工验收清单](manual-desktop-acceptance.md)单独确认；不要将容器结果标记为整台电脑迁移通过。
+
 ## 安全边界
 
 - 不要在宿主机上运行 `./setup.sh install workstation`。

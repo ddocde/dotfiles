@@ -1,6 +1,6 @@
 [简体中文](installation.md)
 
-Uninstall retains apt packages, Rust toolchains and download caches. Pre-existing Node/Go/Python runtimes are adopted and preserved; only newly installed versions in `owned-runtimes.list` are removed. Other project-owned tools, the npm prefix and plugins follow their module cleanup.
+Uninstall retains apt packages, Rust toolchains and project Release/npm download caches. Reinstalling mise-owned runtimes may download their archives again. Pre-existing Node/Go/Python runtimes are adopted and preserved; only newly installed versions in `owned-runtimes.list` are removed. Other project-owned tools, the npm prefix and plugins follow their module cleanup.
 
 # Installation
 

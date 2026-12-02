@@ -68,4 +68,19 @@ AI CLI `latest` packages use a separate budget: 180 seconds for the mirror, then
 
 Official attempts resolve the current native dependency and SHA512 integrity, prefetch it in ranges, verify it and import it into npm's cache before npm install latest. Transfers use four ranges below 100 MiB and sixteen at or above 100 MiB. Unsupported Range requests or failed prefetch fall back to npm's normal transfer. npm integrity checks and executable validation still apply. Cancellation ends the old attempt before retry; only npm AI-package rename staging directories inside the project's own prefix are cleaned, preventing ENOTEMPTY without clearing user global packages or .npmrc.
 
-Fixed Release archives live in `~/.cache/dotfiles/downloads` and are checked before reuse. Legacy data/bin archives migrate only after matching current locks. Uninstall retains downloads. Mise retains future runtime download archives; adopted installs may lack the archives needed for offline reinstall.
+Fixed Release archives live in `~/.cache/dotfiles/downloads` and are checked before reuse. Legacy data/bin archives migrate only after matching current locks. Uninstall retains project Release/npm download caches. mise may remove runtime archives when uninstalling owned runtimes; Node/Go/Python reinstallation in this regression downloaded them again. Offline runtime reinstallation is not guaranteed.
+
+## Observed network failures
+
+During the 2026-12-02 regression, Python's GitHub mirror returned 403. The direct official source transferred about 30–40 KB/s and exceeded its 900-second budget; installation continued only after using existing proxies. Rust's mirror also returned 504 once. Mirror availability depends on the local network: having fallback does not guarantee a single successful attempt everywhere. See the [acceptance ledger](completion-ledger.en.md) for failures and retry conditions.
+
+With an existing proxy, these public download domains can bypass it for the current session while other requests retain their proxy settings:
+
+```bash
+export NO_PROXY="${NO_PROXY:-},rsproxy.cn,.rsproxy.cn,static.rust-lang.org,mirrors.nju.edu.cn,npmmirror.com,.npmmirror.com,nodejs.org,.nodejs.org,registry.npmjs.org,mirrors.tuna.tsinghua.edu.cn"
+export no_proxy="$NO_PROXY"
+```
+
+These are this run's routing conditions, not an automatic change to user proxy configuration. Pass existing uppercase/lowercase proxy variables and `--env NO_PROXY --env no_proxy` explicitly to Docker. Do not publish proxy addresses, authentication details or a full environment dump.
+
+TLS/Range prefetch warnings can fall back to npm's normal transfer; judge the final exit status rather than a warning alone. Once the current run has exited, retry the failed module if necessary, for example `./setup.sh module install claude --network official --yes`. Do not launch concurrent installers or remove `run.flock` to bypass locking.

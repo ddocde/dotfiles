@@ -2,7 +2,7 @@
 
 [English](installation.en.md)
 
-卸载保留 apt 包、Rust 工具链和下载缓存。Node/Go/Python 如果安装前已经存在，会被接管并保留；只有本项目新安装、记录在 `owned-runtimes.list` 的版本会卸载。其他项目自有工具、npm prefix 与插件按模块清理。
+卸载保留 apt 包、Rust 工具链及项目固定 Release/npm 下载缓存；mise 自有运行时的重装仍可能重新联网下载归档。Node/Go/Python 如果安装前已经存在，会被接管并保留；只有本项目新安装、记录在 `owned-runtimes.list` 的版本会卸载。其他项目自有工具、npm prefix 与插件按模块清理。
 
 准备 Bash、Git、curl、CA 证书，非 root 用户需要 sudo。先 plan 和 status，再 install PROFILE --yes；按网络预检、apt、模块安装、符号链接、doctor 执行。
 
